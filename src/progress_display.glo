@@ -39,12 +39,12 @@ copy_bytes :: (bytes: s64) -> str {
     return Fmt.tprint("{} {}B", amount, unit);
 }
 
-with_entry_count :: (label: str, entries: s64, columns: ssize) -> str {
-    if entries < 0 return label;
+with_entry_count :: (text: str, entries: s64, columns: ssize) -> str {
+    if entries < 0 return text;
     unit := ifx entries == 1 "entry" else "entries";
-    combined := Fmt.tprint("{}  {} {}", label, Util.group_digits(entries), unit);
+    combined := Fmt.tprint("{}  {} {}", text, Util.group_digits(entries), unit);
     if combined.count <= columns return combined;
-    return label;
+    return text;
 }
 
 #enable(public);
