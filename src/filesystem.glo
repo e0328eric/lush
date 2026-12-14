@@ -305,7 +305,7 @@ bind :: (state: *void, name: str, callback: Lua.Callback) {
     Lua.set_field(state, -2, name.data);
 }
 
-#public {
+#enable(public);
 
 // The caller owns the existing native table on the Lua stack.
 install :: (state: *void) {
@@ -319,4 +319,3 @@ install :: (state: *void) {
     bind(state, "path", callback_path);
 }
 
-}

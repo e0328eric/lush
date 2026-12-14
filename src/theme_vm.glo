@@ -47,7 +47,7 @@ bindings_source :: #comptime -> str {
 }
 #insert bindings_source;
 
-#public {
+#enable(public);
 
 compile :: (
     state: *void,
@@ -58,4 +58,3 @@ compile :: (
 ) -> s32
 #foreign theme_vm_library "lush_theme_compile";
 
-}

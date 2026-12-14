@@ -3,7 +3,7 @@
 #import "Io";
 #import "Format";
 
-#public {
+#enable(public);
 
 // Mirror visibility in the VT stream as well as the native console API.
 // ConPTY hosts maintain their own cursor state; a native-only hide can leave
@@ -35,4 +35,3 @@ render :: (
     return .Ok(count);
 }
 
-}

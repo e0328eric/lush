@@ -38,7 +38,7 @@ Listing :: struct {
     index: ssize;
 }
 
-Listing ::: #private {
+Listing ::: {
     next :: (*#self) -> Fs_Error!?Directory_Entry {
         if #pattern ?entries = #self.checked {
             if #self.index == entries.entries.count return .Ok(null);
@@ -419,7 +419,9 @@ restore_folder :: (item: *Restore) -> Fs_Error!void {
     return .Ok;
 }
 
-#public copy :: (
+#enable(public);
+
+copy :: (
     source: str,
     destination: str,
     info: Metadata,

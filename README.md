@@ -25,8 +25,9 @@ To use the sibling compiler checkout explicitly, from this directory:
 .\build\lush.exe
 ```
 
-Glosso's bundled Lua currently supports Windows MSVC and Linux targets. Windows
-is the platform exercised by this project's integration suite so far.
+Glosso's bundled Lua supports Windows (MSVC, or MinGW-w64 with
+`--target x86_64-windows-gnu`) and Linux targets. Windows is the platform
+exercised by this project's integration suite so far.
 
 ## Pure Lua at the prompt
 

@@ -1,5 +1,8 @@
 //! Native Windows opener boundary; the fake executor never starts an application.
 Opener :: #import "../src/opener.glo";
+// glosso 5188046a rejects Opener.open_with_executor inside a for-each body
+// unless the name is also imported directly (glosso bug 231).
+#import "../src/opener.glo" { open_with_executor };
 #import "Strings/Utf8";
 #import "Strings/Utf16";
 #import "Io";
@@ -34,7 +37,7 @@ check_dispatch :: (info: *Opener.Launch_Info) -> s32 {
     expect(info.lpIDList == 0 && info.lpClass == 0 && info.hkeyClass == 0 && info.dwHotKey == 0 &&
            info.hIcon == 0 && info.hProcess == 0, "unused native fields are initialized");
     expect(info.lpFile != 0, "target pointer is present");
-    actual := cast([*]const u16) info.lpFile;
+    actual := cast,addr([*]const u16) info.lpFile;
     expected := expected_target.utf16_from_string();
     defer expected.free();
     for i: 0..expected.count {

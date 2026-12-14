@@ -12,7 +12,7 @@
 #import "Process/Environment";
 #import "util.glo";
 
-#public {
+#enable(public);
 
 /// What kind of thing a name is, for coloring and icons.
 File_Class :: enum {
@@ -345,7 +345,7 @@ write_styled :: (out: *String_Builder, text: str, style: Terminal_Style, color: 
     out.write_string("\x1b[0m");
 }
 
-}
+#disable(public);
 
 TEX_SOURCES: []str = .["tex"];
 JS_SOURCES: []str = .["ts", "coffee"];
@@ -408,12 +408,16 @@ apply_color_spec :: (spec: str, eza: bool) {
     }
 }
 
+#enable(public);
+
 // Lush: release per-invocation overrides so environment changes take effect.
-#public reset_theme :: () {
+reset_theme :: () {
     for pattern: theme.patterns pattern.pattern.free();
     theme.patterns.free();
     theme = .{};
 }
+
+#disable(public);
 
 /// The LS_COLORS keys eza reads; false for any other key.
 apply_kind_key :: (key: str, style: Terminal_Style) -> bool {
@@ -559,7 +563,7 @@ apply_eza_key :: (key: str, style: Terminal_Style) -> bool {
     return true;
 }
 
-#public {
+#enable(public);
 
 /// The category of a regular file, from its name and extension
 /// (eza's file-type rules).
@@ -993,6 +997,4 @@ icon_for :: (name: str, class: File_Class, is_dir: bool, empty_dir := false) -> 
     }
     if ext.count == 0 return "\u{f086f}";
     return "\u{f15b}";
-}
-
 }

@@ -4,7 +4,7 @@
 
 #insert #comptime static_bindings_source(.["lua_State"]);
 
-#public {
+#enable(public);
 
 Callback :: #fn_ptr(state: *void) -> s32 #c_call;
 new_state :: () -> ?*void #foreign lua "luaL_newstate";
@@ -70,4 +70,3 @@ pop :: (state: *void, count: s32 = 1) {
     set_top(state, -count - 1);
 }
 
-}

@@ -416,7 +416,7 @@ callback_context :: (state: *void) -> s32 #c_call {
     return native_context(state);
 }
 
-#public {
+#enable(public);
 
 install :: (state: *void) {
     Lua.create_table(state, 0, 3);
@@ -424,4 +424,3 @@ install :: (state: *void) {
     Lua.set_field(state, -2, "prompt_context".data);
 }
 
-}

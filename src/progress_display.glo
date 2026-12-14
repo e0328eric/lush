@@ -8,16 +8,14 @@ Util :: #import "../vendor/fls/src/util.glo";
 #import "Time";
 #import "Context";
 
-#public {
+#enable(public);
 
 Timing :: struct {
     last_ns: s64;
     visible: bool;
 }
 
-}
-
-Timing ::: #public {
+Timing ::: {
     start :: () -> Timing {
         return .{ .last_ns = Clock.Monotonic.now().unwrap_or(.{}).nanoseconds };
     }
@@ -34,6 +32,8 @@ Timing ::: #public {
     }
 }
 
+#disable(public);
+
 copy_bytes :: (bytes: s64) -> str {
     amount, unit := Util.human_size(bytes, .Binary);
     return Fmt.tprint("{} {}B", amount, unit);
@@ -47,15 +47,15 @@ with_entry_count :: (label: str, entries: s64, columns: ssize) -> str {
     return label;
 }
 
-#public {
+#enable(public);
 
 copy_label :: (done: s64, total: s64, complete: bool, columns: ssize, entries: s64 = -1) -> str {
     if !complete && total == -1 return entries_label("Scanning", done, columns);
     if !complete && total == -3 return entries_label("Copied", done, columns);
     if !complete && total < 0 {
         amount := copy_bytes(done);
-        label := Fmt.tprint("Copying {}", amount);
-        if label.count <= columns  return with_entry_count(label, entries, columns);
+        text := Fmt.tprint("Copying {}", amount);
+        if text.count <= columns   return with_entry_count(text, entries, columns);
         if amount.count <= columns return amount;
         return "";
     }
@@ -67,31 +67,31 @@ copy_label :: (done: s64, total: s64, complete: bool, columns: ssize, entries: s
         if done >= total percent = 99;
         else             percent = cast(s64)(cast(s128) done * 100 / cast(s128) total);
     }
-    label := Fmt.tprint("{}%", percent);
-    if !complete && done > 0 && percent == 0 label = "<1%";
-    if columns < label.count                 return "";
-    if columns < 12                          return label;
+    text := Fmt.tprint("{}%", percent);
+    if !complete && done > 0 && percent == 0 text = "<1%";
+    if columns < text.count                  return "";
+    if columns < 12                          return text;
     if !complete && total > 0 {
-        transferred := Fmt.tprint("{}  {}", label, copy_bytes(done));
+        transferred := Fmt.tprint("{}  {}", text, copy_bytes(done));
         amounts := Fmt.tprint("{} / {}", transferred, copy_bytes(total));
-        if      8 + amounts.count <= columns     label = amounts;
-        else if 8 + transferred.count <= columns label = transferred;
-        label = with_entry_count(label, entries, columns - 8);
+        if      8 + amounts.count <= columns     text = amounts;
+        else if 8 + transferred.count <= columns text = transferred;
+        text = with_entry_count(text, entries, columns - 8);
     }
     filled := "########################";
     empty := "------------------------";
-    width := columns - 11 - label.count; // "Copying [" + "] " + label
-    if width < 3            return Fmt.tprint("Copying {}", label);
+    width := columns - 11 - text.count; // "Copying [" + "] " + text
+    if width < 3            return Fmt.tprint("Copying {}", text);
     if width > filled.count width = filled.count;
     cells := width * cast(ssize) percent / 100;
-    return Fmt.tprint("Copying [{}{}] {}", filled[..cells], empty[..(width - cells)], label);
+    return Fmt.tprint("Copying [{}{}] {}", filled[..cells], empty[..(width - cells)], text);
 }
 
 entries_label :: (verb: str, entries: s64, columns: ssize) -> str {
     count := Util.group_digits(entries);
     unit := ifx entries == 1 "entry" else "entries";
-    label := Fmt.tprint("{} {} {}", verb, count, unit);
-    if label.count <= columns return label;
+    text := Fmt.tprint("{} {} {}", verb, count, unit);
+    if text.count <= columns return text;
     short := Fmt.tprint("{} {}", verb, count);
     if short.count <= columns return short;
     if count.count <= columns return count;
@@ -106,9 +106,7 @@ Terminal_Bar :: struct {
     timing: Timing;
 }
 
-}
-
-Terminal_Bar ::: #public {
+Terminal_Bar ::: {
     start :: () -> Terminal_Bar {
         bar := Terminal_Bar.{ .stream = File.stderr() };
         caps := Terminal_Query(File).capabilities(&bar.stream).unwrap_or(.{});
@@ -118,6 +116,8 @@ Terminal_Bar ::: #public {
         return bar;
     }
 }
+
+#disable(public);
 
 // Carriage returns also work on terminals without ANSI cursor controls.
 paint :: (bar: *Terminal_Bar, line: str, completed: bool = false) {
@@ -140,7 +140,7 @@ show_count :: (state: *void, verb: str, count: s64) {
     }
 }
 
-#public {
+#enable(public);
 
 update :: (state: *void, done: s64, total: s64, entries: s64) {
     bar := cast(*Terminal_Bar) state;
@@ -174,4 +174,3 @@ finish_delete :: (bar: *Terminal_Bar, count: s64, success: bool) {
     else       clear(bar);
 }
 
-}

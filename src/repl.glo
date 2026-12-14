@@ -6,6 +6,9 @@ History :: #import "history.glo";
 History_Settings :: #import "history_settings.glo";
 Highlighting :: #import "highlighting.glo";
 Layout :: #import "repl_layout.glo";
+// glosso 5188046a rejects Layout.append_width inside a for-each body unless
+// the name is also imported directly (glosso bug 231).
+#import "repl_layout.glo" { append_width };
 #import "Terminal";
 #import "Terminal/Text_Input";
 #import "Io";
@@ -246,9 +249,9 @@ redraw :: (
     if columns <= 0 columns = 80;
     headers := ifx repair wanted_headers else 0;
     colors := session.capabilities.color != .None;
-    label := prompt_fragment(prompt.input, columns / 2, colors);
-    defer label.text.free();
-    prompt_cells := label.cells;
+    caption := prompt_fragment(prompt.input, columns / 2, colors);
+    defer caption.text.free();
+    prompt_cells := caption.cells;
     available := columns - prompt_cells - 1;
     if available < 1 available = 1;
 
@@ -267,7 +270,7 @@ redraw :: (
     defer visible.free();
     next_input: Layout.Row;
     defer next_input.widths.free();
-    Layout.append_text(&next_input, label.text);
+    Layout.append_text(&next_input, caption.text);
     refresh_highlight(style, input.text());
     byte_at: ssize;
     if style.pending.count > 0 byte_at = style.pending.count + 1;
@@ -315,7 +318,7 @@ redraw :: (
         }
         frame.write_string("\x1b[0m\x1b[K\r\n");
     }
-    frame.write_string(label.text);
+    frame.write_string(caption.text);
     frame.write_string("\x1b[0m");
     frame.write_string(visible.to_string());
     frame.write_string("\x1b[0m");
@@ -425,7 +428,7 @@ complete :: (
     if rows > 12 rows = 12;
     labels: [..]str;
     defer {
-        for label: labels label.free();
+        for entry_text: labels entry_text.free();
         labels.free();
     }
     Lua.get_field(state, matches_index, "labels".data);
@@ -436,10 +439,10 @@ complete :: (
     widest: ssize = 1;
     for i: 1..=limit {
         Lua.raw_get_integer(state, ifx has_labels labels_index else matches_index, i);
-        label := plain_prompt(Lua.text(state, -1), columns / 2);
+        entry_text := plain_prompt(Lua.text(state, -1), columns / 2);
         Lua.pop(state);
-        labels.push(label);
-        width := terminal_text_width(label);
+        labels.push(entry_text);
+        width := terminal_text_width(entry_text);
         if width > widest widest = width;
     }
     cell_width := widest + 2;
@@ -740,7 +743,7 @@ read_canonical :: (state: *void, prompt: *Runtime.Prompt, show_prompt: bool) -> 
     }
 }
 
-#public {
+#enable(public);
 
 run :: (state: *void, startup_directory: str, default_history: str) -> s32 {
     show_prompt := false;
@@ -848,4 +851,3 @@ run :: (state: *void, startup_directory: str, default_history: str) -> s32 {
     return Native.requested_code;
 }
 
-}

@@ -11,7 +11,7 @@ field :: (state: *void, table: s32, name: str) -> s32 {
     return Lua.raw_get(state, table);
 }
 
-#public {
+#enable(public);
 
 Settings :: struct {
     path: str;
@@ -106,4 +106,3 @@ load :: (state: *void, startup_directory: str, default_history: str) -> Settings
     return settings;
 }
 
-}

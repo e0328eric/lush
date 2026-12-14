@@ -33,7 +33,7 @@ valid_arguments :: (args: []const str) -> bool {
     return true;
 }
 
-#public {
+#enable(public);
 
 // Arguments exclude an executable name, exactly as ls("-l", "path").
 run :: (args: []const str) -> s32 {
@@ -136,7 +136,10 @@ records :: (args: []const str) -> Record_List {
     defer files.free();
     directories: [..]Entries.Entry;
     defer directories.free();
-    for path: options.paths {
+    // An index loop: glosso 5188046a rejects a namespace-qualified call
+    // (Entries.entry_make) inside a for-each body (glosso bug 231).
+    for path_index: 0..options.paths.count {
+        path := options.paths[path_index];
         entry := Entries.entry_make(path, path, options.filter.dereference);
         if !entry.stat_ok {
             result.code = 2;
@@ -180,7 +183,7 @@ records :: (args: []const str) -> Record_List {
     return result;
 }
 
-}
+#disable(public);
 
 kind_name :: (entry: *Entries.Entry) -> str {
     if entry.meta.kind == {

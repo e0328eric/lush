@@ -20,7 +20,7 @@
 #import "options.glo";
 Screen :: #import "../../../src/screen.glo";
 
-#public {
+#enable(public);
 
 /// Plays the takeoff in the terminal. With `snapshot`, prints every frame as
 /// text instead, `width` columns wide (100 by default), for tests.
@@ -29,7 +29,7 @@ run_lol :: (mode: Lol_Mode, snapshot: bool, width: s64) -> s32 {
     return lol_play(mode);
 }
 
-}
+#disable(public);
 
 // ---------------------------------------------------------------------------
 // Artwork. Spaces inside a row of the plane are opaque, so the tower and the

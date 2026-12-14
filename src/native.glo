@@ -442,7 +442,7 @@ bind_native :: (state: *void, name: str, callback: Callback) {
     set_field(state, -2, name.data);
 }
 
-#public {
+#enable(public);
 
 requested_exit: bool;
 requested_code: s32;
@@ -472,4 +472,3 @@ install :: (state: *void) {
     set_global(state, "_lush".data);
 }
 
-}

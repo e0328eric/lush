@@ -2,11 +2,13 @@
 //! file lengths, so the scan opens each directory once without opening files.
 #import "Thread/Atomic";
 
-#public Io_Sample :: struct {
+#enable(public);
+Io_Sample :: struct {
     read: u64;
     written: u64;
     valid: bool;
 }
+#disable(public);
 
 #if OUT.os == .Windows {
     #import "Context";
@@ -105,7 +107,8 @@
 }
 
 // A cancelled or incomplete inventory never supplies a misleading total.
-#public tree_size :: (source: str, cancel: *Atomic(bool), scanned: *Atomic(s64)) -> s64 {
+#enable(public);
+tree_size :: (source: str, cancel: *Atomic(bool), scanned: *Atomic(s64)) -> s64 {
     #if OUT.os == .Windows {
         if cancel.load() return -1;
         // GetFinalPathNameByHandleW supplies a fully qualified \\?\ path,
@@ -135,7 +138,7 @@
     } else return -1;
 }
 
-#public io_sample :: () -> Io_Sample {
+io_sample :: () -> Io_Sample {
     #if OUT.os == .Windows {
         counters: Io_Counters;
         if io_counters(current_process(), &counters) != 0
@@ -150,7 +153,7 @@
 
 // Both directions of a transfer must have advanced. This keeps progress
 // messages written to stderr from being counted as additional file data.
-#public transferred :: (first: Io_Sample, current: Io_Sample) -> s64 {
+transferred :: (first: Io_Sample, current: Io_Sample) -> s64 {
     if !first.valid || !current.valid || current.read < first.read ||
        current.written < first.written
         return -1;

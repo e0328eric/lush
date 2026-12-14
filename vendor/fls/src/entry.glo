@@ -12,7 +12,7 @@
 #import "util.glo";
 #import "theme.glo";
 
-#public {
+#enable(public);
 
 Entry :: struct {
     /// What is shown: the file name, or the path as typed for arguments.
@@ -78,7 +78,7 @@ Filter_Options :: struct {
     dereference: bool;
 }
 
-}
+#disable(public);
 
 Entry ::: instance Freeable {
     free :: (x: *Entry) {
@@ -88,7 +88,7 @@ Entry ::: instance Freeable {
     }
 }
 
-#public {
+#enable(public);
 
 /// Stats `path` and builds an entry shown as `name`. Both are copied.
 entry_make :: (path: str, name: str, dereference: bool = false) -> Entry {
@@ -284,15 +284,15 @@ sort_entries :: (entries: []Entry, options: Sort_Options) {
     }
 }
 
-compare_sorted :: (options: Sort_Options, a: Entry, b: Entry) -> Ordering {
-    order := compare_field(options.field, a, b);
+compare_sorted :: (options: Sort_Options, a: *const Entry, b: *const Entry) -> Ordering {
+    order := compare_field(options.field, a.*, b.*);
     if !options.reverse return order;
     if order == .Less return .Greater;
     if order == .Greater return .Less;
     return order;
 }
 
-compare_grouping :: (grouping: Dir_Grouping, a: Entry, b: Entry) -> Ordering {
+compare_grouping :: (grouping: Dir_Grouping, a: *const Entry, b: *const Entry) -> Ordering {
     if a.is_dir == b.is_dir return .Equal;
     first := ifx grouping == .First a.is_dir else b.is_dir;
     return ifx first Ordering.Less else Ordering.Greater;
@@ -315,7 +315,7 @@ entry_size :: (e: *const Entry) -> s64 {
     return e.meta.size;
 }
 
-}
+#disable(public);
 
 // Only the first child matters when choosing the directory icon.
 directory_is_empty :: (path: str) -> Fs_Error!bool {
@@ -326,7 +326,9 @@ directory_is_empty :: (path: str) -> Fs_Error!bool {
     return .Ok(child == null);
 }
 
-#public compare_field :: (field: Sort_Field, a: Entry, b: Entry) -> Ordering {
+#enable(public);
+
+compare_field :: (field: Sort_Field, a: Entry, b: Entry) -> Ordering {
     if field == {
     case .Name;
         return natural_compare(a.name, b.name, true);
@@ -364,7 +366,9 @@ directory_is_empty :: (path: str) -> Fs_Error!bool {
     }
 }
 
-time_order :: (a: File_Timestamp, b: File_Timestamp) -> Ordering {
+#disable(public);
+
+time_order ::(a: File_Timestamp, b: File_Timestamp) -> Ordering {
     if a.seconds != b.seconds return a.seconds <=> b.seconds;
     return a.nanoseconds <=> b.nanoseconds;
 }

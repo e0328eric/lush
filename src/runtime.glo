@@ -59,7 +59,7 @@ load_library :: (state: *void, source: str, name: str) -> bool {
     return true;
 }
 
-#public {
+#enable(public);
 
 Console_Modes :: struct {
     input_code_page: u32;
@@ -268,11 +268,12 @@ set_arguments :: (state: *void, script: str, arguments: []const str) {
     Lua.create_table(state, cast(s32) arguments.count, 1);
     Lua.push_text(state, script);
     Lua.raw_set_integer(state, -2, 0);
-    for argument, index: arguments {
-        Lua.push_text(state, argument);
+    // An index loop: glosso 5188046a rejects a namespace-qualified call
+    // (Lua.push_text) inside a for-each body (glosso bug 231).
+    for index: 0..arguments.count {
+        Lua.push_text(state, arguments[index]);
         Lua.raw_set_integer(state, -2, index + 1);
     }
     Lua.set_global(state, "arg".data);
 }
 
-}

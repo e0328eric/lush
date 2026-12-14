@@ -7,7 +7,7 @@
 #import "Strings/Memory";
 #import "Format";
 
-#public {
+#enable(public);
 
 Invocation :: struct {
     args: []const str;
@@ -201,9 +201,7 @@ execute :: (
     return out;
 }
 
-}
-
-#private {
+#disable(public);
 
 close_pipes :: (pipes: *[..]Process_Pipe) {
     for i: 0..pipes.*.count {
@@ -228,4 +226,3 @@ cleanup :: (children: *[..]Child, pipes: *[..]Process_Pipe) {
     pipes.free();
 }
 
-}

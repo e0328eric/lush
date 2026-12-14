@@ -36,7 +36,7 @@
     }
 }
 
-#public {
+#enable(public);
 
 Geometry :: struct {
     columns: ssize;
@@ -216,4 +216,3 @@ recover :: (
     }
 }
 
-}

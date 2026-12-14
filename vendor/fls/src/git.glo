@@ -10,7 +10,7 @@
 Paths :: #import "File_System/Path";
 #import "util.glo";
 
-#public {
+#enable(public);
 
 Git_File :: struct {
     /// Path relative to the repository root; directories end with `/`.
@@ -27,7 +27,7 @@ Git_Repo :: struct {
     files: [..]Git_File;
 }
 
-}
+#disable(public);
 
 Git_File ::: instance Freeable {
     free :: (x: *Git_File) {
@@ -46,8 +46,10 @@ Git_Repo ::: instance Freeable {
 repos: [..]Git_Repo;
 not_repos: [..]str;
 
+#enable(public);
+
 // Lush: a subsequent ls must see new Git changes and newly created repos.
-#public reset_git :: () {
+reset_git :: () {
     #push_allocator(heap_allocator());
     repos.free();
     for path: not_repos path.free();
@@ -57,6 +59,8 @@ not_repos: [..]str;
     repos = empty_repos;
     not_repos = empty_paths;
 }
+
+#disable(public);
 
 // Both paths are canonical, and the suffix must start on a component boundary.
 relative_to_root :: (path: str, root: str) -> ?str {
@@ -85,7 +89,7 @@ cached_directory :: (repo: *Git_Repo, directory: str) -> bool {
     return true;
 }
 
-#public {
+#enable(public);
 
 /// The repository containing `directory`, loaded once and cached.
 git_repo_for :: (directory: str) -> ?*Git_Repo {
@@ -173,7 +177,7 @@ git_status_of :: (repo: *Git_Repo, path: str, is_dir: bool) -> (u8, u8) {
     return x, y;
 }
 
-}
+#disable(public);
 
 load_status :: (repo: *Git_Repo) {
     status := run_command(

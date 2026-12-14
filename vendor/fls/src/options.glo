@@ -9,7 +9,7 @@
 #import "entry.glo";
 Home :: #import "../../../src/home_path.glo";
 
-#public {
+#enable(public);
 
 FLS_VERSION :: "0.1.0";
 
@@ -97,10 +97,6 @@ Parse_Result :: struct {
     ok: bool = true;
     message: str;
 }
-
-}
-
-#public {
 
 usage_text :: () -> str {
     return #string
@@ -243,7 +239,7 @@ parse_options :: (args: []const str, options: *Options) -> Parse_Result {
     return .{};
 }
 
-}
+#disable(public);
 
 fail :: (message: str) -> Parse_Result {
     return .{ false, message };

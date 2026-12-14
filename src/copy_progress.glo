@@ -15,7 +15,7 @@
     Metrics :: #import "windows_copy_metrics.glo";
 }
 
-#public {
+#enable(public);
 
 Progress :: #fn_ptr(state: *void, completed: s64, total: s64, entries: s64);
 
@@ -40,7 +40,7 @@ error_message :: (error: Fs_Error) -> str {
     return tprint("{}: {} (os {})", error.path, error.kind.reason(), error.os_code);
 }
 
-}
+#disable(public);
 
 // Only a file larger than the native write buffer needs partial-byte samples.
 COPY_BUFFER_SIZE :: 1_048_576;
@@ -231,7 +231,7 @@ sample_partial :: (job: *Copy_Job, sample: *Sample) -> s64 {
     return 0;
 }
 
-#public {
+#enable(public);
 
 // A negative total distinguishes scanning (-1), transferred bytes while
 // sizing (-2), and completed entries in a tree with no measurable bytes (-3).
@@ -308,7 +308,7 @@ copy :: (
     return take_result(job.result);
 }
 
-}
+#disable(public);
 
 #if OUT.os == .Windows {
     Windows_Job :: struct {

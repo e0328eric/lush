@@ -9,7 +9,11 @@
 #import "Format";
 #import "Strings/Utf8";
 
-#public Progress :: #fn_ptr(state: *void, count: s64);
+#enable(public);
+
+Progress :: #fn_ptr(state: *void, count: s64);
+
+#disable(public);
 
 Pending :: struct {
     relative: str;
@@ -113,7 +117,9 @@ remove_contents :: (root: *Sandbox, target: str, notify: Progress, state: *void)
     return .Ok(count);
 }
 
-#public remove_tree :: (path: str, notify: ?Progress, state: *void) -> Fs_Error!ssize {
+#enable(public);
+
+remove_tree :: (path: str, notify: ?Progress, state: *void) -> Fs_Error!ssize {
     #pattern ?update := notify else {
         return remove_all(path);
     };

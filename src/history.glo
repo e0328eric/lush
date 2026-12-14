@@ -11,7 +11,7 @@
 #import "Format";
 #import "Time";
 
-#public {
+#enable(public);
 
 MAX_RECORD_BYTES :: 1_048_576;
 MAX_HISTORY_BYTES :: 8_388_608;
@@ -261,7 +261,7 @@ append :: (path: str, command: str) -> str {
     return empty;
 }
 
-}
+#disable(public);
 
 file_error :: (path: str, operation: str, error: Fs_Error) -> str {
     return tprint("could not {} history {}: {}", operation, path, error.kind.reason()).clone();

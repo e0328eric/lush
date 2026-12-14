@@ -34,7 +34,8 @@
     FILE_CASE_SENSITIVE_INFO :: 23;
 
     // UTF-16 for the duration of the caller's temporary scope.
-    #public wide_path :: (path: str) -> Fs_Error!cstring16 {
+    #enable(public);
+    wide_path :: (path: str) -> Fs_Error!cstring16 {
         text := path;
         root := path_parse_root(path);
         if !root.verbatim && (path.count >= 248 || !root.absolute) {
@@ -52,6 +53,7 @@
             return .Err(Fs_Error.make_error(.Out_Of_Memory, .Copy, 0, path));
         return .Ok(wide);
     }
+    #disable(public);
 
     directory_handle :: (path: str, access: u32) -> Fs_Error!ssize {
         #temp_scope {
@@ -128,7 +130,9 @@
     }
 }
 
-#public prepare :: (
+#enable(public);
+
+prepare :: (
     source: str,
     destination: str,
     newly_created: bool,

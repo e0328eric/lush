@@ -5,12 +5,14 @@
 #import "util.glo";
 Progress :: #import "../../../src/progress_display.glo";
 
-#public Size_Scan :: struct {
+#enable(public);
+
+Size_Scan :: struct {
     bar: Progress.Terminal_Bar;
     entries: s64;
 }
 
-Size_Scan ::: #public {
+Size_Scan ::: {
     start :: (interactive_output: bool) -> Size_Scan {
         scan: Size_Scan;
         if interactive_output scan.bar = Progress.Terminal_Bar.start();

@@ -21,7 +21,7 @@ template_source :: () -> str {
     }
 }
 
-#public {
+#enable(public);
 
 DEFAULT_INIT :: #comptime template_source();
 
@@ -146,4 +146,3 @@ install_theme_files :: (config_path: str, source_directory: str = "") -> str {
     return empty;
 }
 
-}

@@ -21,7 +21,7 @@ Paths :: #import "File_System/Path";
 #import "git.glo";
 #import "directory_size.glo";
 
-#public {
+#enable(public);
 
 /// Everything the renderers need to know about the output.
 Render :: struct {
@@ -65,7 +65,7 @@ run_cli :: (options: *Options) -> s32 {
     return r.status;
 }
 
-}
+#disable(public);
 
 env_columns :: () -> ?ssize {
     text := environment_get_or("COLUMNS", "").unwrap_or("");
@@ -653,8 +653,8 @@ long_columns :: (o: *Options) -> [..]Column {
     if !o.no_user cols.push(.User);
     if o.group cols.push(.Group);
     if !o.no_time {
-        any := o.time_modified || o.time_changed || o.time_created || o.time_accessed;
-        if o.time_modified || !any cols.push(.Modified);
+        any_time := o.time_modified || o.time_changed || o.time_created || o.time_accessed;
+        if o.time_modified || !any_time cols.push(.Modified);
         if o.time_changed cols.push(.Changed);
         if o.time_created cols.push(.Created);
         if o.time_accessed cols.push(.Accessed);
@@ -670,9 +670,9 @@ render_long :: (r: *Render, entries: []Entry, prefixes: []str) {
     // eza leaves the Git column out when nothing listed is in a repository.
     git := r.options.git;
     if git {
-        any := false;
-        for *e: entries if e.git_x != 0 any = true;
-        r.options.git = any;
+        has_status := false;
+        for *e: entries if e.git_x != 0 has_status = true;
+        r.options.git = has_status;
     }
     defer r.options.git = git;
     cols := long_columns(r.options);

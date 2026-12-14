@@ -2,7 +2,7 @@
 Lua :: #import "lua.glo";
 #import "Strings/Utf8";
 
-#public {
+#enable(public);
 
 // Owned mask, one ASCII category per original UTF-8 byte. Failure is plain text.
 mask :: (state: *void, source: str) -> str {
@@ -43,4 +43,3 @@ color :: (category: u8) -> str {
     }
 }
 
-}

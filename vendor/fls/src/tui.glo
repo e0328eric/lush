@@ -167,7 +167,7 @@ chrome :: (fg: u8, bg: Terminal_Color = .{}, flags: Terminal_Style_Flags = .None
 // ---------------------------------------------------------------------------
 // Entry point.
 
-#public {
+#enable(public);
 
 run_tui :: (options: *Options, snapshot: bool, keys: str) -> s32 {
     theme_init();
@@ -211,7 +211,7 @@ run_tui :: (options: *Options, snapshot: bool, keys: str) -> s32 {
     return 0;
 }
 
-}
+#disable(public);
 
 #if OUT.os == .Windows {
     #import "Strings/Utf16";
@@ -1110,13 +1110,13 @@ paint_file_status :: (status: *File_Status, done: s64, total: s64, complete: boo
         style := chrome(150, Terminal_Color.terminal_color_indexed(235));
         status.row.clear(style);
         count := status.app.selection.count;
-        label := ifx count > 1 tprint("{}/{} ", status.item, count) else "";
-        if width - label.count < 16 label = "";
-        status.row.text(0, 0, label, style);
-        columns := width - label.count;
+        counter := ifx count > 1 tprint("{}/{} ", status.item, count) else "";
+        if width - counter.count < 16 counter = "";
+        status.row.text(0, 0, counter, style);
+        columns := width - counter.count;
         line := ifx status.deleting Progress.entries_label("Deleted", status.deleted + done, columns)
             else Progress.copy_label(done, total, complete, columns, entries);
-        status.row.text(label.count, 0, line, style);
+        status.row.text(counter.count, 0, line, style);
         _ := status.row.render_at(session, 0, height - 1);
     }
 }
@@ -1363,11 +1363,11 @@ draw_header :: (app: *App, canvas: *Terminal_Canvas) {
     bg := bar_bg();
     canvas.fill(0, 0, canvas.width, 1, 32, chrome(250, bg));
     for i: 0..CONTEXTS {
-        label := tprint(" {} ", i + 1);
+        tab_text := tprint(" {} ", i + 1);
         style := chrome(244, bg);
         if app.tabs[i].used style = chrome(252, bg, .Bold);
         if i == app.current style = chrome(231, Terminal_Color.terminal_color_indexed(25), .Bold);
-        canvas.text(1 + i * 3, 0, label, style);
+        canvas.text(1 + i * 3, 0, tab_text, style);
     }
     tab := current_tab(app);
     path := display_path(app, tab.path);
@@ -1452,11 +1452,11 @@ draw_list :: (
         }
         name_room := width - (x - x0) - detail_width - 1;
         suffix := classify_suffix(e);
-        label := tprint("{}{}", e.name, suffix);
+        name_text := tprint("{}{}", e.name, suffix);
         if e.meta.kind == .Symlink && e.link_target.count > 0 && !app.detail {
-            label = tprint("{} -> {}", e.name, e.link_target);
+            name_text = tprint("{} -> {}", e.name, e.link_target);
         }
-        canvas.text(x, y, fit_width(label, name_room), style);
+        canvas.text(x, y, fit_width(name_text, name_room), style);
         if detail_width > 0 {
             dx := x0 + width - detail_width;
             perms := permission_text(e.meta);
@@ -1530,9 +1530,9 @@ draw_status :: (app: *App, canvas: *Terminal_Canvas, y: ssize) -> Terminal_Point
     canvas.fill(0, y, canvas.width, 1, 32, chrome(250, bg));
     tab := current_tab(app);
     if app.mode == .Filter || app.mode == .Prompt {
-        label := ifx app.mode == .Filter "/" else prompt_label(app.prompt);
-        canvas.text(1, y, label, chrome(214, bg, .Bold));
-        x := 1 + text_width(label);
+        prompt_text := ifx app.mode == .Filter "/" else prompt_label(app.prompt);
+        canvas.text(1, y, prompt_text, chrome(214, bg, .Bold));
+        x := 1 + text_width(prompt_text);
         caret := app.input.draw(canvas, x, y, (canvas.width - x - 1).max(2), 1, chrome(231, bg));
         if app.mode == .Filter {
             count := tprint(" {} match{} ", app.view.count, ifx app.view.count == 1 "" else "es");
@@ -1875,13 +1875,13 @@ draw_info :: (app: *App, canvas: *Terminal_Canvas) {
     rows.push(tprint("owner     {}  group {}", owner_text, group_text));
     rows.push(tprint("links     {}   inode {}", m.link_count, m.file_id.low));
     for t, k: .[m.modified, m.accessed, m.changed, m.created] {
-        label := ifx k == 0 "modified" else ifx k == 1 "accessed" else ifx k == 2 "changed " else "created ";
+        time_name := ifx k == 0 "modified" else ifx k == 1 "accessed" else ifx k == 2 "changed " else "created ";
         value := ifx t.valid tprint(
             "{}  ({} ago)",
             format_time(t.seconds, t.nanoseconds, .Full_Iso),
             relative_time(current_time() - t.seconds)
         ) else "-";
-        rows.push(tprint("{}  {}", label, value));
+        rows.push(tprint("{}  {}", time_name, value));
     }
     box := draw_box(canvas, 78, rows.count + 4, e.name);
     bg := Terminal_Color.terminal_color_indexed(234);

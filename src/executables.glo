@@ -16,13 +16,13 @@ same_name :: (left: str, right: str) -> bool {
     else return left == right;
 }
 
-name_order :: (left: str, right: str) -> Ordering {
+name_order :: (left: *const str, right: *const str) -> Ordering {
     #if OUT.os == .Windows {
-        if environment_name_before(left, right) return .Less;
-        if environment_name_before(right, left) return .Greater;
+        if environment_name_before(left.*, right.*) return .Less;
+        if environment_name_before(right.*, left.*) return .Greater;
     }
     // Keep spelling deterministic even when Windows treats names as equal.
-    return left <=> right;
+    return left.* <=> right.*;
 }
 
 has_prefix :: (name: str, prefix: str) -> bool {
@@ -133,7 +133,7 @@ resolve_in_directory :: (directory: str, name: str, extensions: str) -> str {
     return empty;
 }
 
-#public {
+#enable(public);
 
 // First executable in PATH (or an explicit path), returned as an owned absolute path.
 resolve :: (name: str) -> str {
@@ -232,4 +232,3 @@ candidates :: (prefix: str) -> [..]str {
     return names;
 }
 
-}
