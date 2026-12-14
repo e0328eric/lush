@@ -75,7 +75,7 @@ add(
         output = "nil",
         parameters = {
             "name: ASCII Lua identifier; keywords, _G, and lush are reserved.",
-            "function_or_argv: function, or nonempty array of command/argument strings or numbers (numbers become strings).",
+            "function_or_argv: function, or nonempty array of literal command/argument strings or numbers (numbers become strings).",
             "mapping: optional table registering several names together.",
         },
         examples = {
@@ -83,7 +83,7 @@ add(
             "alias('gst', {'git', 'status', '--short'})",
             "alias({s = ls, c = clear, gst = {'git', 'status', '--short'}})",
         },
-        notes = "Function aliases export the same function object, including local functions. Command prefixes are copied and create lazy command plans; extra call arguments are appended literally. Prefix arrays must be dense, the executable must be nonempty, and NUL is rejected. A bulk map is validated before any registration is applied. Call aliases with parentheses, such as s() and gst(). Function wrappers must return their values or command plan. The prompt displays/executes a returned plan; scripts use run(gst()). Put registrations in init.lua or its aliases.lua. Direct _G.name = local_function also exports a local function, while alias() registers discovery metadata. Existing globals may be replaced; lush.alias remains available if the global alias function is replaced.",
+        notes = "Function aliases export the same function object, including local functions. Command prefixes are copied and create lazy command plans. Call arguments are appended like cmd.program(...) arguments: a first string is split as a command line, so gco('-b feature') passes two arguments, and later arguments and lists stay literal. Prefix arrays must be dense, the executable must be nonempty, and NUL is rejected. A bulk map is validated before any registration is applied. Call aliases with parentheses, such as s() and gst(). Function wrappers must return their values or command plan. The prompt displays/executes a returned plan; scripts use run(gst()). Put registrations in init.lua or its aliases.lua. Direct _G.name = local_function also exports a local function, while alias() registers discovery metadata. Existing globals may be replaced; lush.alias remains available if the global alias function is replaced.",
     }
 )
 add("aliases", "Shell", "List the currently active registered aliases.", {
@@ -704,15 +704,23 @@ add(
     }
 )
 
-add("cmd", "Processes", "Construct an external command with separate literal arguments.", {
-    usage = "cmd.program(...) / cmd['program-name'](...) / cmd(program, ...)",
+add("cmd", "Processes", "Construct an external command from a command line and literal arguments.", {
+    usage = "cmd.program('command line', ...) / cmd.program{...} / cmd['program-name'](...) / cmd(program, ...)",
     output = "lazy Exec command plan",
     parameters = {
         "program: executable name or path.",
-        "...: argument strings or numbers, one value per argument.",
+        "command line: the first argument when it is a string. Whitespace separates arguments; '...' or \"...\" keeps spaces inside one argument.",
+        "...: later strings and numbers, one literal value per argument.",
+        "{...}: a list of literal arguments, in any position.",
     },
-    examples = { "cmd.git('status', '--short')", "cmd['my-tool']('--version')" },
-    notes = "A displayed Exec runs with terminal input/output. Use run() for explicit execution or capture() for bytes and status. Arguments are not interpreted as shell source.",
+    examples = {
+        "cmd.git('clone --depth 1 https://github.com/e0328eric/vesti')",
+        "cmd.git('commit -m \"fix the parser\"')",
+        "cmd.git('commit -m', message)",
+        "cmd.code{filename}",
+        "cmd['my-tool']('--version')",
+    },
+    notes = "Only the first argument is split into words. Quoted and bare text join, so --name='a b' is one argument. Backslashes, $, *, ;, | and > are ordinary characters: there are no escapes, variables, globs, pipes or redirections. Pass values that may contain spaces, such as paths, as later arguments or in a list. A displayed Exec runs with terminal input/output. Use run() for explicit execution or capture() for bytes and status.",
 })
 for _, item in ipairs({
     {
@@ -736,7 +744,7 @@ for _, item in ipairs({
             output = "Result with ok, code, signal, stdout, stderr, and per-stage statuses",
             parameters = {
                 "command_or_argv: Exec or a list beginning with the executable.",
-                "program, ...: alternate separate program and arguments.",
+                "program, ...: alternate program, command line and literal arguments, as in cmd(program, ...).",
             },
             examples = { item[3] },
             notes = "Nonzero exit codes return ok = false. Launch failures raise an error. Call :check() to turn a nonzero exit into a Lua error. Pipelines retain each stage's status and use the rightmost nonzero code.",

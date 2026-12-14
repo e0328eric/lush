@@ -323,6 +323,101 @@ local function string_context(tokens)
     local directories = value == rawget(_G, "cd")
     return executable, directories
 end
+local function is_global(value, name)
+    local global = rawget(_G, name)
+    return value ~= nil and rawequal(value, global)
+end
+-- True when the open string is command-line text that the runtime splits into
+-- words: the first argument of cmd.program(...), cmd["program"](...), an
+-- external alias, or cmd/run/capture("program", ...).
+local function command_line_string(tokens)
+    local last = #tokens
+    local token = tokens[last]
+    if not token then
+        return false
+    end
+    if token.value == "," then
+        local program, open = tokens[last - 1], tokens[last - 2]
+        if not program or program.kind ~= "string" or not open or open.value ~= "(" then
+            return false
+        end
+        local value = receiver(tokens, last - 3)
+        return is_global(value, "cmd") or is_global(value, "run") or is_global(value, "capture")
+    end
+    if token.value == "(" then
+        last = last - 1
+    end
+    local callee, before = tokens[last], tokens[last - 1]
+    if not callee then
+        return false
+    end
+    if callee.value == "]" then
+        local open = tokens[last - 2]
+        return before ~= nil
+            and before.kind == "string"
+            and open ~= nil
+            and open.value == "["
+            and is_global(receiver(tokens, last - 3), "cmd")
+    end
+    if callee.kind ~= "name" then
+        return false
+    end
+    if before and before.value == "." then
+        return is_global(receiver(tokens, last - 2), "cmd")
+    end
+    if (before and before.value == ":") or not registered_aliases then
+        return false
+    end
+    for _, entry in ipairs(registered_aliases()) do
+        if entry.name == callee.value then
+            return entry.kind == "external"
+        end
+    end
+    return false
+end
+-- Reads an unfinished command line the way the runtime splits it. Returns
+-- where its final word starts, that word without quotes, and an open quote.
+local function last_word(line)
+    local at, length, start, parts = 1, #line, nil, {}
+    while at <= length do
+        local c = line:sub(at, at)
+        if c:match("%s") then
+            start, parts = nil, {}
+            at = at + 1
+        else
+            start = start or at
+            if c == '"' or c == "'" then
+                local close = line:find(c, at + 1, true)
+                if not close then
+                    parts[#parts + 1] = line:sub(at + 1)
+                    return start, table.concat(parts), c
+                end
+                parts[#parts + 1] = line:sub(at + 1, close - 1)
+                at = close + 1
+            else
+                local stop = line:find("[%s'\"]", at) or length + 1
+                parts[#parts + 1] = line:sub(at, stop - 1)
+                at = stop
+            end
+        end
+    end
+    return start or length + 1, table.concat(parts)
+end
+-- Writes a completed path back as one command-line word, quoting it when it
+-- has spaces or quotes. A directory's quote stays open for the next name.
+local function command_word(value, open, outer, directory)
+    if not open and not value:find("[%s'\"]") then
+        return value
+    end
+    local quote = open or (outer == '"' and "'" or '"')
+    if value:find(quote, 1, true) then
+        quote = quote == '"' and "'" or '"'
+        if value:find(quote, 1, true) then
+            return nil
+        end
+    end
+    return quote .. value .. (directory and "" or quote)
+end
 local function result_set(start)
     local result = { labels = {}, replace_start = start }
     local seen = {}
@@ -1097,8 +1192,20 @@ function lush.complete(source, cursor, pending)
                 return result
             end
         end
-        local executable, directories = string_context(tokens)
         local before = source:sub(1, active.first)
+        if command_line_string(tokens) then
+            local start, word, open = last_word(active.value)
+            local line = active.value:sub(1, start - 1)
+            for _, entry in ipairs(file_candidates(word, false, false)) do
+                local suffix = entry.value:sub(-1)
+                local text = command_word(entry.value, open, active.quote, suffix == "/" or suffix == "\\")
+                if text then
+                    add(before .. quoted(line .. text, active.quote), entry.label)
+                end
+            end
+            return result
+        end
+        local executable, directories = string_context(tokens)
         local has_separator = active.value:find("/", 1, true)
             or (native.platform == "windows" and active.value:find("\\", 1, true))
         if executable and not has_separator then

@@ -45,11 +45,13 @@ def check(executable):
         registration = lambda name, mode, extra='': ('alias(' + lua_string(name) + ',' + prefix +
                                                     lua_string(mode) + extra + '}); ')
         args = ['space in argument', '"quote"', "single'quote", '$HOME; & | > literal', '한글 😀', '', '17']
-        arguments = ','.join(lua_string(value) for value in args[:-1]) + ',17'
+        # The first call argument is a command line; later arguments stay literal.
+        arguments = (lua_string("split 'two words'") + ',' +
+                     ','.join(lua_string(value) for value in args[:-1]) + ',17')
         result = suite.check(registration('fixture_alias', 'argv', ',"fixed prefix"') +
                              f'local result=capture(fixture_alias({arguments})); assert(result.ok,result.stderr); io.write(result.stdout)',
                              expected=None)
-        assert json.loads(result.stdout) == ['fixed prefix', *args], result
+        assert json.loads(result.stdout) == ['fixed prefix', 'split', 'two words', *args], result
         marker = directory / 'launched marker.txt'
         suite.check(registration('lazy_alias', 'touch', ',' + lua_string(marker)) +
                     'local plan=lazy_alias(); assert(not exists(' + lua_string(marker) + ')); '

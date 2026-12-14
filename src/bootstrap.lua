@@ -387,16 +387,69 @@ local function command(argv)
     copy[1] = path_arg(copy[1], "executable")
     return setmetatable({ commands = { copy } }, Exec)
 end
-local function argv_call(name, ...)
-    local args = { text(name, "executable") }
+-- The first argument after a program is command-line text, as in other shells:
+-- whitespace separates words, and '...' or "..." keeps spaces inside one word.
+-- Quoted and bare text join ("--name='a b'"). There are no escapes, variables,
+-- globs, pipes or redirections, so backslashes in Windows paths stay literal.
+local function command_words(line, words)
+    local at, length = 1, #line
+    while true do
+        at = line:find("%S", at)
+        if not at then
+            return words
+        end
+        local parts = {}
+        while at <= length and not line:find("^%s", at) do
+            local quote = line:sub(at, at)
+            if quote == '"' or quote == "'" then
+                local close = line:find(quote, at + 1, true)
+                if not close then
+                    return nil, "command line has an unterminated " .. quote .. " quote"
+                end
+                parts[#parts + 1] = line:sub(at + 1, close - 1)
+                at = close + 1
+            else
+                local stop = line:find("[%s'\"]", at) or length + 1
+                parts[#parts + 1] = line:sub(at, stop - 1)
+                at = stop
+            end
+        end
+        words[#words + 1] = table.concat(parts)
+    end
+end
+-- Builds a command from a literal argv prefix. Later arguments and list items
+-- are literal, so values that may contain spaces can follow the command line.
+local function command_call(prefix, ...)
+    local args = {}
+    for i = 1, #prefix do
+        args[i] = prefix[i]
+    end
     for i = 1, lua_select("#", ...) do
         local arg = lua_select(i, ...)
         if arg == nil then
             fail("command arguments must not be nil", 2)
         end
-        args[#args + 1] = arg
+        if i == 1 and lua_type(arg) == "string" then
+            local _, problem = command_words(text(arg, "command line"), args)
+            if problem then
+                fail(problem, 2)
+            end
+        elseif lua_type(arg) == "table" and arg ~= null then
+            if not array(arg) then
+                fail("command argument tables must be dense lists of literal arguments", 2)
+            end
+            for _, item in ipairs(arg) do
+                args[#args + 1] = item
+            end
+        else
+            args[#args + 1] = arg
+        end
     end
     return command(args)
+end
+native.command_call = command_call
+local function argv_call(name, ...)
+    return command_call({ text(name, "executable") }, ...)
 end
 local function execute(plan, capture_output, input)
     if getmetatable(plan) ~= Exec then

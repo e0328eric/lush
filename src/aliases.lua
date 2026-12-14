@@ -3,10 +3,10 @@
 local globals, namespace = _G, lush
 local lua_type, lua_next, lua_rawget, lua_rawset = type, next, rawget, rawset
 local lua_error, lua_rawequal = error, rawequal
-local pack, unpack, sort = table.pack, table.unpack, table.sort
+local sort = table.sort
 local match, find, number_type = string.match, string.find, math.type
-local command_namespace = cmd
-local command_call = getmetatable(command_namespace).__call
+-- Captured at load so replacing the cmd global cannot redirect an alias.
+local command_call = assert(_lush.command_call)
 local registry = {}
 local keywords = {}
 for word in
@@ -88,13 +88,10 @@ local function prepare(name, value)
         fail("value must be a function or dense argv array")
     end
     local command = command_argument(value)
+    -- The prefix stays literal; call arguments follow cmd.program(...) rules,
+    -- so gco("-b feature") splits like cmd.git("checkout -b feature").
     local function callable(...)
-        local extra, arguments = pack(...), copy_command(command)
-        local fixed = #command
-        for index = 1, extra.n do
-            arguments[fixed + index] = extra[index]
-        end
-        return command_call(command_namespace, unpack(arguments, 1, fixed + extra.n))
+        return command_call(command, ...)
     end
     return { name = name, kind = "external", callable = callable, command = command }
 end

@@ -36,7 +36,7 @@ exercised by this project's integration suite so far.
 ls()
 ls():where(function(f) return f.type == "file" end):select("name", "size")
 ls():sort_by("size", true):take(5)
-cmd.git("status", "--short")
+cmd.git("status --short")
 ```
 
 The prompt accepts Lua expressions and Lua statements. Expression results are
@@ -47,7 +47,7 @@ Multiline Lua works normally:
 
 ```lua
 for _, branch in ipairs({"main", "dev"}) do
-    run(cmd.git("log", "--oneline", branch)):check()
+    run(cmd.git("log --oneline", branch)):check()
 end
 ```
 
@@ -75,6 +75,8 @@ the next completion. On Windows, completion recognizes supported executable
 formats from `PATHEXT`; on Unix, it checks execute access.
 
 Inside a quoted argument, Tab completes file paths, including spaces and Unicode.
+In a command line such as `cmd.git("add sr`, it completes the word at the cursor
+and quotes a path that contains spaces.
 Directories receive a trailing slash; `cd("...")` completes directories only.
 Completion preserves the text after the cursor and the string's quoting. It
 inserts the common prefix for ambiguous matches and shows choices on another Tab.
@@ -526,22 +528,43 @@ callable command builder for the executable `git`. It does not require a registr
 of executable names.
 
 ```lua
-local status = cmd.git("status", "--short")  -- construct; no process starts yet
+local status = cmd.git("status --short")   -- construct; no process starts yet
 run(status)                                -- inherit stdin/stdout/stderr
 local result = capture(status)              -- capture stdout and stderr as bytes
 print(result.stdout)
 print(result.ok, result.code)
 result:check()                              -- raise if the exit was unsuccessful
 
+cmd.git("clone --depth 1 https://github.com/e0328eric/vesti")
+cmd.git('commit -m "fix the parser"')       -- quotes keep spaces in one argument
 cmd["my-tool"]("--help")                    -- names with punctuation
-cmd["C:/tools/tool.exe"]("a file.txt")       -- explicit executable paths
+cmd["C:/tools/tool.exe"]{"a file.txt"}       -- explicit executable paths
 run{"git", "status"}                       -- an argv array is also accepted
 ```
 
-Arguments are passed separately through Glosso's process API. Spaces, quotes,
-wildcards, `$`, and semicolons inside an argument remain data. There is no implicit
-word splitting, glob expansion, or command-string evaluation. Numbers are
-converted to strings; nil, sparse argument arrays, and embedded NUL are rejected.
+The first argument after the program is a command line, written as in other
+shells. Whitespace separates arguments, and `'...'` or `"..."` keeps spaces inside
+one argument. Quoted and bare text join, so `--name='a b'` is one argument.
+Backslashes are ordinary characters, so Windows paths such as `C:\Users\me` need no
+escaping. There are no escapes, variables, globs, pipes, or redirections: `$`,
+`*`, `;`, `|`, and `>` are passed through as text. Use Lua for those.
+
+Only that first argument is split. Later arguments are passed literally, so put
+values that may contain spaces, such as paths, after the command line or in a
+list. A table contributes each of its items as one literal argument, in any
+position:
+
+```lua
+cmd.git("commit -m", message)               -- message stays one argument
+cmd.git("-C", path.expand("~/work"), "status")
+cmd.code{filename}                          -- a path that may contain spaces
+cmd.git("add", changed_files)               -- one argument per list item
+cmd.git("status", "--short")                -- separate arguments still work
+```
+
+Arguments are passed separately through Glosso's process API; no shell program
+evaluates them. Numbers are converted to strings; nil, sparse argument arrays,
+unterminated quotes, and embedded NUL are rejected.
 On Windows, `.cmd` and `.bat` use Glosso's explicit batch-file launch support.
 
 Nonzero process exits are ordinary results with `ok = false`. Launch failures and
@@ -676,8 +699,10 @@ alias({c = clear, gco = {"git", "checkout"}})
 
 Names are ASCII Lua identifiers; Lua keywords, `_G`, and `lush` are reserved.
 Registrations may replace existing globals. Function aliases export the same
-function object. Command aliases copy a nonempty argument prefix and append
-call arguments literally, without shell splitting. Prefix arrays must be dense;
+function object. Command aliases copy a nonempty argument prefix, which stays
+literal. Call arguments are appended like `cmd.program(...)` arguments: a first
+string is a command line, so `gco("-b feature")` passes `-b` and `feature`,
+while later arguments and lists stay literal. Prefix arrays must be dense;
 strings and numbers are accepted, numbers become strings, and NUL is rejected.
 A bulk registration validates the entire map before applying it.
 
