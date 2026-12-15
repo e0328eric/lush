@@ -562,6 +562,22 @@ cmd.git("add", changed_files)               -- one argument per list item
 cmd.git("status", "--short")                -- separate arguments still work
 ```
 
+Calling a command plan appends arguments and returns a new plan. Lua reads
+`f "a" "b"` as `f("a")("b")`, so chained strings work like the same arguments
+passed in one call: only the command line is split, and later strings are literal.
+
+```lua
+cmd.git "commit -m" "fix the parser"        -- cmd.git("commit -m", "fix the parser")
+cmd.git "log --oneline" "-5"                -- cmd.git("log --oneline", "-5")
+cmd "git" "status --short"                  -- cmd("git", "status --short")
+local log = cmd.git "log"
+run(log "--oneline")                        -- log itself is unchanged
+```
+
+A plan built without arguments, such as `cmd "git"` or an alias called as `gco()`,
+takes its command line from the next call. A pipeline cannot be called; add the
+arguments to one of its commands before piping.
+
 Arguments are passed separately through Glosso's process API; no shell program
 evaluates them. Numbers are converted to strings; nil, sparse argument arrays,
 unterminated quotes, and embedded NUL are rejected.
@@ -711,6 +727,7 @@ Use normal Lua calls with parentheses:
 ```lua
 s()
 gco("main")
+gco "-b" "my branch"  -- a chained string after the command line stays literal
 gst()       -- At the prompt, the returned command plan executes automatically.
 run(gst())  -- Scripts execute returned command plans explicitly.
 ```

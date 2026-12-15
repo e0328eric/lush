@@ -159,6 +159,52 @@ rejects(function() cmd.git({"a", {"nested"}}) end, "must be a string")
 rejects(function() cmd.git({"nul\0"}) end, "NUL")
 rejects(function() cmd.git("ok", "nul\0") end, "NUL")
 rejects(function() cmd.git():capture(42) end, "input must be bytes")
+
+-- Calling a plan appends arguments, so f "a" "b", which Lua reads as
+-- f("a")("b"), builds the same command as f("a", "b").
+argv(cmd.git "commit -m" "fix the parser", {"git", "commit", "-m", "fix the parser"})
+argv(cmd.git "log --oneline" "-5" "a b", {"git", "log", "--oneline", "-5", "a b"})
+argv(cmd.git "add" {"a b", 2} "c d", {"git", "add", "a b", "2", "c d"})
+argv(cmd.git("commit -m")("fix it", {"x y"}, 3), {"git", "commit", "-m", "fix it", "x y", "3"})
+argv(cmd["my tool"] "x 'y z'" "a b", {"my tool", "x", "y z", "a b"})
+argv(cmd.git "status" (), {"git", "status"})
+-- A plan called without arguments takes its command line from the next call.
+argv(cmd "git" "status --short", {"git", "status", "--short"})
+argv(cmd "git" "commit -m" "fix the parser", {"git", "commit", "-m", "fix the parser"})
+argv(cmd.git() "status --short" "a b", {"git", "status", "--short", "a b"})
+argv(cmd.git()() "log --oneline", {"git", "log", "--oneline"})
+-- An empty string or list is still a command line, as in cmd.git("", "a b").
+argv(cmd.git "" "a b", {"git", "a b"})
+argv(cmd.git {} "a b", {"git", "a b"})
+argv(cmd.git {"x"} "a b", {"git", "x", "a b"})
+-- Each call returns a new plan and leaves the plan it was called on unchanged.
+local log = cmd.git "log"
+local short = log "--oneline"
+argv(log, {"git", "log"})
+argv(short, {"git", "log", "--oneline"})
+argv(log "-5", {"git", "log", "-5"})
+equal(getmetatable(short), lush.Exec)
+equal(rawequal(short, log), false)
+short.commands[1][2] = "changed"
+argv(log, {"git", "log"})
+-- The plan's own fields stay commands and input.
+local fields = {}
+for key in pairs(cmd "git") do fields[#fields + 1] = key end
+equal(#fields, 1)
+equal(fields[1], "commands")
+-- Input bytes stay with a fed command, and a pending command line stays pending.
+local fed = ("input bytes" | cmd "grep") "-i x"
+argv(fed, {"grep", "-i", "x"})
+equal(fed.input, "input bytes")
+local fed_literal = ("input bytes" | cmd.grep "-i") "a b"
+argv(fed_literal, {"grep", "-i", "a b"})
+equal(fed_literal.input, "input bytes")
+rejects(function() return cmd.git "log" (nil) end, "must not be nil")
+rejects(function() return cmd.git "log" ("a", nil) end, "must not be nil")
+rejects(function() return cmd.git "log" {x = 1} end, "dense lists")
+rejects(function() return cmd.git "log" "nul\0" end, "NUL")
+rejects(function() return cmd "git" "log 'unfinished" end, "unterminated ' quote")
+rejects(function() return (cmd.git "log" | cmd.head "-5") "-n" end, "pipeline")
 rejects(function() ls("\0") end, "NUL")
 rejects(function() env["\0"] = "value" end, "NUL")
 rejects(function() exit(256) end, "between 0 and 255")

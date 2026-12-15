@@ -370,7 +370,11 @@ end
 local function delayed(resolve)
     return setmetatable({ resolve = resolve }, Flow)
 end
-local function command(argv)
+-- Plans called with no arguments yet, such as cmd("git") or an alias called
+-- as gco(), so their first chained string is still the command line. Kept
+-- beside the plan, whose documented fields stay commands and input.
+local awaiting_line = setmetatable({}, { __mode = "k" })
+local function command(argv, input, awaiting)
     if not array(argv) or #argv == 0 then
         fail("command requires a nonempty argument array", 2)
     end
@@ -385,7 +389,11 @@ local function command(argv)
         fail("executable must not be empty", 2)
     end
     copy[1] = path_arg(copy[1], "executable")
-    return setmetatable({ commands = { copy } }, Exec)
+    local plan = setmetatable({ commands = { copy }, input = input }, Exec)
+    if awaiting then
+        awaiting_line[plan] = true
+    end
+    return plan
 end
 -- The first argument after a program is command-line text, as in other shells:
 -- whitespace separates words, and '...' or "..." keeps spaces inside one word.
@@ -417,19 +425,22 @@ local function command_words(line, words)
         words[#words + 1] = table.concat(parts)
     end
 end
--- Builds a command from a literal argv prefix. Later arguments and list items
--- are literal, so values that may contain spaces can follow the command line.
-local function command_call(prefix, ...)
+-- Builds a command from a literal argv prefix. A first string argument is the
+-- command line when line is true. Later arguments and list items are literal,
+-- so values that may contain spaces can follow the command line. Callers
+-- tail-call this, so errors name the caller's line in the user's code.
+local function extend(prefix, line, input, ...)
     local args = {}
     for i = 1, #prefix do
         args[i] = prefix[i]
     end
-    for i = 1, lua_select("#", ...) do
+    local count = lua_select("#", ...)
+    for i = 1, count do
         local arg = lua_select(i, ...)
         if arg == nil then
             fail("command arguments must not be nil", 2)
         end
-        if i == 1 and lua_type(arg) == "string" then
+        if i == 1 and line and lua_type(arg) == "string" then
             local _, problem = command_words(text(arg, "command line"), args)
             if problem then
                 fail(problem, 2)
@@ -445,11 +456,24 @@ local function command_call(prefix, ...)
             args[#args + 1] = arg
         end
     end
-    return command(args)
+    return command(args, input, line and count == 0)
+end
+local function command_call(prefix, ...)
+    return extend(prefix, true, nil, ...)
 end
 native.command_call = command_call
 local function argv_call(name, ...)
     return command_call({ text(name, "executable") }, ...)
+end
+-- Calling a plan appends arguments, so cmd.git "commit -m" "fix it" is
+-- cmd.git("commit -m", "fix it"): Lua reads each string as a call on the
+-- plan the previous call returned. The result is a new plan.
+Exec.__call = function(plan, ...)
+    local commands = plan.commands
+    if lua_type(commands) ~= "table" or #commands ~= 1 then
+        fail("cannot add arguments to a pipeline; add them to one of its commands", 2)
+    end
+    return extend(commands[1], awaiting_line[plan] == true, plan.input, ...)
 end
 local function execute(plan, capture_output, input)
     if getmetatable(plan) ~= Exec then
@@ -724,7 +748,9 @@ local function connect(left, right)
             end
             return setmetatable({ commands = stages, input = left.input }, Exec)
         end
-        return setmetatable({ commands = right.commands, input = bytes(left) }, Exec)
+        local plan = setmetatable({ commands = right.commands, input = bytes(left) }, Exec)
+        awaiting_line[plan] = awaiting_line[right]
+        return plan
     end
     if lua_type(right) == "function" then
         return right(left)

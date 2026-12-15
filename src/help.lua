@@ -83,7 +83,7 @@ add(
             "alias('gst', {'git', 'status', '--short'})",
             "alias({s = ls, c = clear, gst = {'git', 'status', '--short'}})",
         },
-        notes = "Function aliases export the same function object, including local functions. Command prefixes are copied and create lazy command plans. Call arguments are appended like cmd.program(...) arguments: a first string is split as a command line, so gco('-b feature') passes two arguments, and later arguments and lists stay literal. Prefix arrays must be dense, the executable must be nonempty, and NUL is rejected. A bulk map is validated before any registration is applied. Call aliases with parentheses, such as s() and gst(). Function wrappers must return their values or command plan. The prompt displays/executes a returned plan; scripts use run(gst()). Put registrations in init.lua or its aliases.lua. Direct _G.name = local_function also exports a local function, while alias() registers discovery metadata. Existing globals may be replaced; lush.alias remains available if the global alias function is replaced.",
+        notes = "Function aliases export the same function object, including local functions. Command prefixes are copied and create lazy command plans. Call arguments are appended like cmd.program(...) arguments: a first string is split as a command line, so gco('-b feature') passes two arguments, and later arguments and lists stay literal, as do chained strings such as gco '-b' 'my branch'. Prefix arrays must be dense, the executable must be nonempty, and NUL is rejected. A bulk map is validated before any registration is applied. Call aliases with parentheses, such as s() and gst(). Function wrappers must return their values or command plan. The prompt displays/executes a returned plan; scripts use run(gst()). Put registrations in init.lua or its aliases.lua. Direct _G.name = local_function also exports a local function, while alias() registers discovery metadata. Existing globals may be replaced; lush.alias remains available if the global alias function is replaced.",
     }
 )
 add("aliases", "Shell", "List the currently active registered aliases.", {
@@ -705,7 +705,7 @@ add(
 )
 
 add("cmd", "Processes", "Construct an external command from a command line and literal arguments.", {
-    usage = "cmd.program('command line', ...) / cmd.program{...} / cmd['program-name'](...) / cmd(program, ...)",
+    usage = "cmd.program('command line', ...) / cmd.program 'command line' 'argument' / cmd.program{...} / cmd['program-name'](...) / cmd(program, ...)",
     output = "lazy Exec command plan",
     parameters = {
         "program: executable name or path.",
@@ -717,10 +717,11 @@ add("cmd", "Processes", "Construct an external command from a command line and l
         "cmd.git('clone --depth 1 https://github.com/e0328eric/vesti')",
         "cmd.git('commit -m \"fix the parser\"')",
         "cmd.git('commit -m', message)",
+        "cmd.git 'commit -m' 'fix the parser'",
         "cmd.code{filename}",
         "cmd['my-tool']('--version')",
     },
-    notes = "Only the first argument is split into words. Quoted and bare text join, so --name='a b' is one argument. Backslashes, $, *, ;, | and > are ordinary characters: there are no escapes, variables, globs, pipes or redirections. Pass values that may contain spaces, such as paths, as later arguments or in a list. A displayed Exec runs with terminal input/output. Use run() for explicit execution or capture() for bytes and status.",
+    notes = "Only the first argument is split into words. Quoted and bare text join, so --name='a b' is one argument. Backslashes, $, *, ;, | and > are ordinary characters: there are no escapes, variables, globs, pipes or redirections. Pass values that may contain spaces, such as paths, as later arguments or in a list. Calling a command plan appends arguments and returns a new plan, so cmd.git 'commit -m' 'fix the parser' is cmd.git('commit -m', 'fix the parser'): Lua reads each string as one more call. A plan built without arguments, such as cmd 'git', takes its command line from the next call. A pipeline cannot be called. A displayed Exec runs with terminal input/output. Use run() for explicit execution or capture() for bytes and status.",
 })
 for _, item in ipairs({
     {
@@ -1183,7 +1184,9 @@ local function alias_documents()
                 command.notes = "Command prefix: {"
                     .. table.concat(arguments, ", ")
                     .. "}. "
-                    .. "Extra arguments are appended literally. At the prompt, returned command plans execute automatically; scripts use run("
+                    .. "Call arguments follow cmd.program(...) rules: a first string is a command line, and later arguments, including chained strings such as "
+                    .. entry.name
+                    .. " 'x' 'y z', are literal. At the prompt, returned command plans execute automatically; scripts use run("
                     .. entry.name
                     .. "())."
             else

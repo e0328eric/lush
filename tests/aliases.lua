@@ -78,9 +78,23 @@ local ok, problem = xpcall(function()
     local original_cmd = cmd
     cmd = function() error("alias looked up a replaced command constructor") end
     local isolated = alias_exec_probe("still 'split here'")
+    local isolated_chain = alias_exec_probe "still" "kept literal"
     cmd = original_cmd
     equal(isolated.commands[1][4], "still")
     equal(isolated.commands[1][5], "split here")
+    equal(isolated_chain.commands[1][5], "kept literal")
+    -- A chained string is a later argument, so it stays literal. An alias
+    -- called without arguments still takes its command line from the next call.
+    local chained = alias_exec_probe "split 'two words'" "kept literal" {"listed item"}
+    equal(#chained.commands[1], 7)
+    equal(chained.commands[1][4], "split")
+    equal(chained.commands[1][5], "two words")
+    equal(chained.commands[1][6], "kept literal")
+    equal(chained.commands[1][7], "listed item")
+    local deferred = alias_exec_probe() "split 'two words'" "kept literal"
+    equal(#deferred.commands[1], 6)
+    equal(deferred.commands[1][5], "two words")
+    equal(deferred.commands[1][6], "kept literal")
     alias("alias_numeric_probe", {"unused", 42})
     equal(alias_numeric_probe(17).commands[1][2], "42")
     equal(alias_numeric_probe(17).commands[1][3], "17")

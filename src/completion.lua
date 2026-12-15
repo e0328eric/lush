@@ -329,7 +329,8 @@ local function is_global(value, name)
 end
 -- True when the open string is command-line text that the runtime splits into
 -- words: the first argument of cmd.program(...), cmd["program"](...), an
--- external alias, or cmd/run/capture("program", ...).
+-- external alias, or cmd/run/capture("program", ...), and the chained
+-- cmd "program" "...".
 local function command_line_string(tokens)
     local last = #tokens
     local token = tokens[last]
@@ -343,6 +344,11 @@ local function command_line_string(tokens)
         end
         local value = receiver(tokens, last - 3)
         return is_global(value, "cmd") or is_global(value, "run") or is_global(value, "capture")
+    end
+    -- In cmd "program" "...", the chained string is the command line, as in
+    -- cmd("program", "..."). Strings chained after a command line are literal.
+    if token.kind == "string" then
+        return is_global(receiver(tokens, last - 1), "cmd")
     end
     if token.value == "(" then
         last = last - 1
